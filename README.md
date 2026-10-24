@@ -3,7 +3,7 @@
 A self-hosted training log and activity inspector for runners and cyclists.
 Upload `.fit` and `.tcx` files, and Agon parses them on a Go server to serve
 GPS tracks, splits, interval analysis, training-load trends, race predictions,
-goals, a calendar, and AI-assisted training plans over MCP.
+goals, a calendar, and AI reports over MCP.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
@@ -23,11 +23,11 @@ goals, a calendar, and AI-assisted training plans over MCP.
 
 **Planning**
 - Goals with progress rings, a month calendar, week agenda, and a year heatmap.
-- Schedule templates and planned sessions.
-- Training plans with draft/active/completed status and a plan composer.
+- One training schedule of planned sessions, added by hand or by AI reports.
+- Reports: an AI agent's analysis of your progress and current state. Filing a report can rewrite the schedule from today onwards, as far ahead as needed.
 
 **AI integration (MCP)**
-- A Model Context Protocol server runs inside the API server over Streamable HTTP (`POST /api/mcp`), exposing your training data as resources and tools (`generate_training_plan`, `create_goal`, `create_planned_session`, and more).
+- A Model Context Protocol server runs inside the API server over Streamable HTTP (`POST /api/mcp`), exposing your training data as resources and tools (`create_report`, `create_goal`, `set_activity_workout`).
 - Works with Claude Desktop, GitHub Copilot, VS Code, Cursor, and any MCP client. A stdio fallback (`cmd/mcp-run.sh`) covers stdio-only clients.
 
 **Interface**
@@ -75,7 +75,7 @@ See [docker/README.md](docker/README.md) for multi-arch builds and API-origin co
 app/
   src/
     app/         # bootstrap, router, shared app shell
-    features/    # activity, dashboard, goals, calendar, schedule, trainingplans, settings, health
+    features/    # activity, dashboard, goals, calendar, schedule, reports, settings, health
     shared/      # components, api transport, styles, theme
 server/
   cmd/api/       # application entrypoint
@@ -84,9 +84,9 @@ server/
     activities/  # FIT/TCX parsing, normalized records, analytics, race predictor
     httpapi/     # routes, middleware, HTTP tests
     mcp/         # Model Context Protocol server (resources + tools)
-    planning/    # schedule templates and planned sessions
+    planning/    # goals and the training schedule (planned sessions)
     profile/     # athlete profile store
-    trainingplan/# AI-generated training plan store
+    report/      # AI reports and the schedule changes they make
     sqlite/      # optional SQLite infrastructure
     storage/     # S3/Garage object storage with local fallback
 cmd/             # agon.sh (dev), sqlite.sh, garage.sh, mcp-run.sh
@@ -101,7 +101,7 @@ docs/            # PRDs and roadmap
 - `PUT /api/activities/{id}/workout` — set the workout type and, for intervals, a manual interval list.
 - `GET /api/dashboard` — aggregated analytics (endurance, intervals, race predictor, training load).
 - `GET/PUT /api/profile` — athlete physical metrics.
-- `GET/POST/DELETE /api/training-plans`, `PUT /api/training-plans/{id}/status`.
+- `GET/POST /api/reports`, `GET/DELETE /api/reports/{id}` — AI reports (optionally rewriting the schedule).
 - Planning routes in `server/internal/httpapi/planning_routes.go`; analytics routes in `analytics_routes.go`.
 - `POST /api/mcp` — MCP Streamable HTTP endpoint (also SSE for discovery).
 

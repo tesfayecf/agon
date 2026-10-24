@@ -5,10 +5,9 @@ import { TracksPage } from "../features/activity/TracksPage";
 import { TrackDetailPage } from "../features/activity/TrackDetailPage";
 import { CalendarPage } from "../features/calendar/CalendarPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
-import { SchedulePage } from "../features/schedule/SchedulePage";
 import { SettingsPage } from "../features/settings/SettingsPage";
-import { TrainingPlansPage } from "../features/trainingplans/TrainingPlansPage";
-import { TrainingPlanDetailPage } from "../features/trainingplans/TrainingPlanDetailPage";
+import { ReportsPage } from "../features/reports/ReportsPage";
+import { ReportDetailPage } from "../features/reports/ReportDetailPage";
 import { AppRouteError } from "./AppRouteError";
 import { AppShell } from "./AppShell";
 import { NotFoundPage } from "./NotFoundPage";
@@ -36,16 +35,12 @@ export const router = createBrowserRouter([
                 element: <TrackDetailPage />,
             },
             {
-                path: "schedule",
-                element: <SchedulePage />,
+                path: "reports",
+                element: <ReportsPage />,
             },
             {
-                path: "plans",
-                element: <TrainingPlansPage />,
-            },
-            {
-                path: "plans/:id",
-                element: <TrainingPlanDetailPage />,
+                path: "reports/:id",
+                element: <ReportDetailPage />,
             },
             {
                 path: "settings",

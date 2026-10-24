@@ -22,7 +22,7 @@ ENV VITE_API_ORIGIN=${VITE_API_ORIGIN}
 
 RUN --mount=type=cache,target=/pnpm/store pnpm build
 
-FROM golang:1.23-alpine AS backend-build
+FROM golang:1.24-alpine AS backend-build
 
 ARG TARGETARCH
 ARG TARGETOS
@@ -31,7 +31,7 @@ WORKDIR /src/server
 
 RUN apk add --no-cache ca-certificates
 
-COPY server/go.mod ./
+COPY server/go.mod server/go.sum ./
 
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
@@ -59,11 +59,16 @@ COPY docker/entrypoint.sh /entrypoint.sh
 COPY --from=frontend-build /src/app/dist /usr/share/nginx/html
 COPY --from=backend-build /out/api /usr/local/bin/api
 
-RUN chmod +x /entrypoint.sh
+RUN chmod +x /entrypoint.sh && mkdir -p /data
 
 ENV HTTP_ADDR=127.0.0.1:8080 \
     APP_ENV=production \
+    DATA_DIR=/data \
+    SQLITE_PATH=/data/app.db \
+    SQLITE_BACKUP_DIR=/data/backups \
     TMPDIR=/tmp
+
+VOLUME ["/data"]
 
 EXPOSE 80
 

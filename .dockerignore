@@ -18,3 +18,14 @@ server/docs
 
 docker/*.local.yml
 docker/*.log
+
+.go
+go
+.garage
+.pi
+backups
+server/server
+server/.tmp
+server/.env
+app/dist
+app/.env

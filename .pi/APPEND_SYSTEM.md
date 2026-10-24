@@ -29,7 +29,7 @@ server/
     planning/    planning store
     storage/     storage abstraction
     sqlite/      optional SQLite infrastructure
-    trainingplan/ AI-generated training plan store
+    report/      AI reports and the schedule changes they make
 cmd/
   agon.sh      run backend + frontend together (README still calls this dev.sh)
   sqlite.sh    sqlite3 wrapper for server/.tmp/app.db
@@ -58,10 +58,10 @@ API server** over Streamable HTTP — same DB connection as the REST API.
 - **HTTP transport (primary)**: `POST /api/mcp` (plain JSON, or SSE when `Accept: text/event-stream`); legacy SSE discovery on `GET /api/mcp`. Protocol versions 2024-11-05 / 2025-03-26 / 2025-06-18.
 - **stdio fallback**: `cmd/mcp-run.sh` (builds `server/cmd/mcp`); registered as `agon-training` in `.vscode/mcp.json` for stdio-only clients. HTTP configs live in `.vscode/mcp.json` (`type: http`), `.cursor/mcp.json`, and `~/.config/Claude/claude_desktop_config.json`.
 - **Requirement**: the API server must be running (`./cmd/agon.sh`) with SQLite enabled for MCP resources/tools to return data (`/api/mcp`).
-- **Resources** (`agon://` URIs): `activities`, `activities/{id}`, `analytics/summary`, `analytics/weekly-trend`, `analytics/monthly-trend`, `analytics/personal-bests`, `goals`, `schedule/template`, `schedule/planned`, `training-plans`, `training-plans/{id}`.
-- **Tools**: `generate_training_plan`, `create_goal`, `create_planned_session`, `update_schedule_template`, `update_plan_status`.
-- **Rest API**: `GET/POST /api/training-plans`, `GET/DELETE /api/training-plans/{id}`, `PUT /api/training-plans/{id}/status`.
-- Plan sessions use `weekNumber` (1-based) and `dayOfWeek` (0=Monday .. 6=Sunday).
+- **Resources** (`agon://` URIs): `activities`, `activities/{id}`, `analytics/summary`, `analytics/weekly-trend`, `analytics/monthly-trend`, `analytics/personal-bests`, `goals`, `schedule/planned`, `reports`, `reports/{id}`.
+- **Tools**: `create_report` (analysis, optionally replacing the schedule from today onwards), `create_goal`, `set_activity_workout`.
+- **Rest API**: `GET/POST /api/reports`, `GET/DELETE /api/reports/{id}`.
+- Planned sessions are dated (`YYYY-MM-DD`); sessions scheduled by a report carry its `reportId`.
 
 Design report: `docs/mcp-trainingplan-design.md`. Client setup: `.github/copilot-instructions.md`.
 

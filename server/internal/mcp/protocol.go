@@ -1,7 +1,7 @@
 // Package mcp implements the Model Context Protocol (MCP) for this application.
 // MCP allows AI models (Claude, GPT, etc.) to discover and interact with
-// application resources (training sessions, analytics) and tools (generating
-// training plans, creating goals) via a JSON-RPC 2.0 interface.
+// application resources (training sessions, analytics) and tools (filing
+// reports, creating goals) via a JSON-RPC 2.0 interface.
 //
 // Protocol reference: https://spec.modelcontextprotocol.io/
 package mcp

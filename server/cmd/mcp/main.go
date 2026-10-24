@@ -31,9 +31,9 @@ import (
 	"github.com/tesfayecf/agon/server/internal/config"
 	"github.com/tesfayecf/agon/server/internal/mcp"
 	"github.com/tesfayecf/agon/server/internal/planning"
+	"github.com/tesfayecf/agon/server/internal/report"
 	"github.com/tesfayecf/agon/server/internal/sqlite"
 	"github.com/tesfayecf/agon/server/internal/storage"
-	"github.com/tesfayecf/agon/server/internal/trainingplan"
 )
 
 func main() {
@@ -52,7 +52,7 @@ func main() {
 		if err == nil && db != nil {
 			_ = activities.EnsureTable(context.Background(), db)
 			_ = planning.EnsureTables(context.Background(), db)
-			_ = trainingplan.EnsureTables(context.Background(), db)
+			_ = report.EnsureTables(context.Background(), db)
 		}
 	}
 

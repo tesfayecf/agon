@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactElement } from "react";
+import { Link } from "react-router-dom";
 
 import type { CalendarDayView } from "../schedule/schedule.service";
 import { createPlannedSession, deletePlannedSession } from "../schedule/schedule.service";
@@ -37,15 +38,21 @@ export const CalendarWeekAgenda = ({ days, onSelectTraining, onChanged }: Calend
                         ))}
 
                         {day.planned.map((p, pIdx) => (
-                            <div key={p.id ?? `template-${pIdx}`} className="week-agenda__entry week-agenda__entry--planned">
-                                <Badge tone={p.isCompleted ? "success" : p.isTemplateDefault ? "neutral" : "warning"}>
-                                    {p.isCompleted ? "✓ Done" : p.isTemplateDefault ? "◌ Template" : "○ Planned"}
+                            <div key={p.id ?? `planned-${pIdx}`} className="week-agenda__entry week-agenda__entry--planned">
+                                <Badge tone={p.isCompleted ? "success" : p.source === "report" ? "neutral" : "warning"}>
+                                    {p.isCompleted ? "✓ Done" : p.source === "report" ? "◌ Report" : "○ Planned"}
                                 </Badge>
                                 <div className="week-agenda__entry-body">
                                     <strong>{p.title || p.trainingType || "Planned session"}</strong>
                                     <small>
                                         {p.trainingType ? `${p.trainingType} · ` : ""}
                                         {p.targetDistanceMeters !== undefined && p.targetDistanceMeters > 0 ? formatDistance(p.targetDistanceMeters) : "No target set"}
+                                        {p.source === "report" && p.reportId !== undefined && (
+                                            <>
+                                                {" · "}
+                                                <Link to={`/reports/${encodeURIComponent(p.reportId)}`}>View report</Link>
+                                            </>
+                                        )}
                                     </small>
                                 </div>
                                 {p.id !== undefined && (

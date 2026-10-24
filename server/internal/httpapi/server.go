@@ -15,9 +15,9 @@ import (
 	"github.com/tesfayecf/agon/server/internal/config"
 	"github.com/tesfayecf/agon/server/internal/planning"
 	"github.com/tesfayecf/agon/server/internal/profile"
+	"github.com/tesfayecf/agon/server/internal/report"
 	"github.com/tesfayecf/agon/server/internal/sqlite"
 	"github.com/tesfayecf/agon/server/internal/storage"
-	"github.com/tesfayecf/agon/server/internal/trainingplan"
 )
 
 // NewServer composes the API routes and HTTP middleware used by the application.
@@ -29,7 +29,7 @@ func NewServer(cfg config.Config, logger *slog.Logger) *http.Server {
 		if err == nil && db != nil {
 			_ = activities.EnsureTable(context.Background(), db)
 			_ = planning.EnsureTables(context.Background(), db)
-			_ = trainingplan.EnsureTables(context.Background(), db)
+			_ = report.EnsureTables(context.Background(), db)
 			_ = profile.EnsureTables(context.Background(), db)
 		}
 	}
@@ -45,7 +45,7 @@ func NewServer(cfg config.Config, logger *slog.Logger) *http.Server {
 	registerAnalyticsRoutes(mux, db)
 	registerPlanningRoutes(mux, db)
 	registerProfileRoutes(mux, db)
-	registerTrainingPlanRoutes(mux, db)
+	registerReportRoutes(mux, db)
 	registerMCPRoutes(mux, db, store)
 
 	return &http.Server{

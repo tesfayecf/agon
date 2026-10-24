@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { fetchActivityFiles, type ActivityFile } from "../activity/activity.service";
-import { fetchCalendarWeek, type CalendarWeekPayload } from "../schedule/schedule.service";
+import { fetchCalendarPlanned, fetchCalendarWeek, type CalendarPlannedEntry, type CalendarWeekPayload } from "../schedule/schedule.service";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { Card } from "../../shared/components/Card";
 import { LoadingState, EmptyState, ErrorState } from "../../shared/components/StateViews";
@@ -15,6 +15,7 @@ import {
     addYears,
     formatMonthLabel,
     formatWeekRangeLabel,
+    getMonthMatrix,
     getWeekStart,
     groupActivitiesByDate,
     toDateKey,
@@ -75,6 +76,28 @@ export const CalendarPage = (): ReactElement => {
     }, [view]);
 
     const activitiesByDate = useMemo(() => groupActivitiesByDate(files), [files]);
+
+    // Planned sessions for the visible month grid (including leading/trailing days).
+    const [plannedByDate, setPlannedByDate] = useState<Map<string, CalendarPlannedEntry[]>>(new Map());
+    useEffect(() => {
+        if (view !== "month") return;
+        let mounted = true;
+        const grid = getMonthMatrix(monthCursor.year, monthCursor.month);
+        const start = grid[0]?.key;
+        const end = grid[grid.length - 1]?.key;
+        if (start === undefined || end === undefined) return;
+        fetchCalendarPlanned(start, end)
+            .then((res) => {
+                if (mounted) setPlannedByDate(new Map(res.days.map((d) => [d.date, d.planned])));
+            })
+            .catch(() => {
+                // Planned sessions are supplementary; the month still shows completed training.
+                if (mounted) setPlannedByDate(new Map());
+            });
+        return () => {
+            mounted = false;
+        };
+    }, [view, monthCursor]);
 
     const goToPreviousWeek = () => setWeekAnchor((prev) => addWeeks(prev, -1));
     const goToNextWeek = () => setWeekAnchor((prev) => addWeeks(prev, 1));
@@ -156,7 +179,7 @@ export const CalendarPage = (): ReactElement => {
                 <Card>
                     {isListLoading && <LoadingState label="Loading training activity…" />}
                     {!isListLoading && listError !== null && <ErrorState message={listError} />}
-                    {!isListLoading && listError === null && files.length === 0 && (
+                    {!isListLoading && listError === null && files.length === 0 && plannedByDate.size === 0 && (
                         <EmptyState
                             title="No training activity recorded yet"
                             message="Upload a FIT or TCX file to see it appear on the calendar."
@@ -167,11 +190,12 @@ export const CalendarPage = (): ReactElement => {
                             }
                         />
                     )}
-                    {!isListLoading && listError === null && files.length > 0 && (
+                    {!isListLoading && listError === null && (files.length > 0 || plannedByDate.size > 0) && (
                         <CalendarMonthGrid
                             year={monthCursor.year}
                             month={monthCursor.month}
                             activitiesByDate={activitiesByDate}
+                            plannedByDate={plannedByDate}
                             onSelectTraining={(id) => navigate(`/tracks/${id}`)}
                         />
                     )}
@@ -182,7 +206,7 @@ export const CalendarPage = (): ReactElement => {
                 <Card>
                     {isListLoading && <LoadingState label="Loading training activity…" />}
                     {!isListLoading && listError !== null && <ErrorState message={listError} />}
-                    {!isListLoading && listError === null && files.length === 0 && (
+                    {!isListLoading && listError === null && files.length === 0 && plannedByDate.size === 0 && (
                         <EmptyState
                             title="No training activity recorded yet"
                             message="Upload a FIT or TCX file to see your yearly activity here."

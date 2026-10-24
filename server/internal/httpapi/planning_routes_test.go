@@ -96,26 +96,6 @@ func TestGoalCreationRejectsInvalidType(t *testing.T) {
 	}
 }
 
-func TestScheduleTemplateRoundTrip(t *testing.T) {
-	t.Parallel()
-	server := newTestServer(t)
-
-	putBody := `{"days":[{"dayOfWeek":0,"trainingType":"rest"},{"dayOfWeek":1,"trainingType":"intervals","title":"Track session","targetDistanceMeters":8000}]}`
-	putReq := httptest.NewRequest(http.MethodPut, "/api/schedule/template", strings.NewReader(putBody))
-	putResp := httptest.NewRecorder()
-	server.Handler.ServeHTTP(putResp, putReq)
-	if putResp.Code != http.StatusOK {
-		t.Fatalf("expected 200 saving template, got %d: %s", putResp.Code, putResp.Body.String())
-	}
-
-	getReq := httptest.NewRequest(http.MethodGet, "/api/schedule/template", nil)
-	getResp := httptest.NewRecorder()
-	server.Handler.ServeHTTP(getResp, getReq)
-	if getResp.Code != http.StatusOK || !strings.Contains(getResp.Body.String(), "Track session") {
-		t.Fatalf("expected template to contain 'Track session', got %d: %s", getResp.Code, getResp.Body.String())
-	}
-}
-
 func TestDashboardGoalsFieldIsNeverNullWithNoGoals(t *testing.T) {
 	t.Parallel()
 	server := newTestServer(t)
@@ -184,8 +164,8 @@ func TestPlannedSessionCRUDAndCalendarWeek(t *testing.T) {
 		Days      []struct {
 			Date    string `json:"date"`
 			Planned []struct {
-				Title             string `json:"title"`
-				IsTemplateDefault bool   `json:"isTemplateDefault"`
+				Title  string `json:"title"`
+				Source string `json:"source"`
 			} `json:"planned"`
 		} `json:"days"`
 	}
@@ -201,7 +181,7 @@ func TestPlannedSessionCRUDAndCalendarWeek(t *testing.T) {
 			continue
 		}
 		for _, p := range day.Planned {
-			if p.Title == "Tempo run" && !p.IsTemplateDefault {
+			if p.Title == "Tempo run" && p.Source == "manual" {
 				found = true
 			}
 		}
@@ -215,5 +195,116 @@ func TestPlannedSessionCRUDAndCalendarWeek(t *testing.T) {
 	server.Handler.ServeHTTP(deleteResp, deleteReq)
 	if deleteResp.Code != http.StatusOK {
 		t.Fatalf("expected 200 deleting planned session, got %d", deleteResp.Code)
+	}
+}
+
+func TestReportScheduleDrivesCalendar(t *testing.T) {
+	t.Parallel()
+	server := newTestServer(t)
+
+	do := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		resp := httptest.NewRecorder()
+		server.Handler.ServeHTTP(resp, req)
+		return resp
+	}
+	// Reports may only change the schedule from today onwards, so work in next week.
+	now := time.Now().UTC()
+	monday := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, 7-(int(now.Weekday())+6)%7)
+	day := func(offset int) string { return monday.AddDate(0, 0, offset).Format("2006-01-02") }
+	yesterday := now.AddDate(0, 0, -1).Format("2006-01-02")
+
+	// The report link cannot be set by hand.
+	if resp := do(http.MethodPost, "/api/schedule/planned", `{"date":"`+day(1)+`","title":"Manual easy","reportId":"forged"}`); resp.Code != http.StatusCreated || strings.Contains(resp.Body.String(), "forged") {
+		t.Fatalf("expected 201 without report link creating manual session, got %d: %s", resp.Code, resp.Body.String())
+	}
+	if resp := do(http.MethodPost, "/api/schedule/planned", `{"date":"`+day(1)+`","intensity":"max"}`); resp.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for unknown intensity, got %d", resp.Code)
+	}
+
+	for name, body := range map[string]string{
+		"malformed JSON": `{"title":`,
+		"missing body":   `{"title":"No body"}`,
+		"past window":    `{"title":"T","body":"B","schedule":{"from":"` + yesterday + `","sessions":[]}}`,
+		"outside window": `{"title":"T","body":"B","schedule":{"from":"` + day(0) + `","to":"` + day(6) + `","sessions":[{"date":"` + day(7) + `"}]}}`,
+	} {
+		if resp := do(http.MethodPost, "/api/reports", body); resp.Code != http.StatusBadRequest {
+			t.Fatalf("%s: expected 400, got %d: %s", name, resp.Code, resp.Body.String())
+		}
+	}
+
+	resp := do(http.MethodPost, "/api/reports", `{"title":"Week review","summary":"Fresh.","body":"## Load\nFine.","author":"test-agent",
+		"schedule":{"from":"`+day(0)+`","to":"`+day(6)+`","sessions":[{"date":"`+day(5)+`","title":"Long"},{"date":"`+day(2)+`","title":"Tempo","intensity":"hard"}]}}`)
+	if resp.Code != http.StatusCreated {
+		t.Fatalf("expected 201 creating report, got %d: %s", resp.Code, resp.Body.String())
+	}
+	var created struct {
+		Report struct {
+			ID              string `json:"id"`
+			SessionsAdded   int    `json:"sessionsAdded"`
+			SessionsRemoved int    `json:"sessionsRemoved"`
+		} `json:"report"`
+	}
+	if err := json.Unmarshal(resp.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode report: %v", err)
+	}
+	if created.Report.SessionsAdded != 2 || created.Report.SessionsRemoved != 1 {
+		t.Fatalf("expected 2 added and the manual session removed, got %+v", created.Report)
+	}
+	id := created.Report.ID
+
+	weekEntries := func() string {
+		resp := do(http.MethodGet, "/api/calendar/week?date="+day(0), "")
+		var payload struct {
+			Days []struct {
+				Planned []struct {
+					Title    string `json:"title"`
+					Source   string `json:"source"`
+					ReportID string `json:"reportId"`
+				} `json:"planned"`
+			} `json:"days"`
+		}
+		if err := json.Unmarshal(resp.Body.Bytes(), &payload); err != nil {
+			t.Fatalf("decode calendar: %v", err)
+		}
+		entries := []string{}
+		for _, d := range payload.Days {
+			for _, p := range d.Planned {
+				entries = append(entries, p.Title+"/"+p.Source+"/"+p.ReportID)
+			}
+		}
+		return strings.Join(entries, ",")
+	}
+	if got, want := weekEntries(), "Tempo/report/"+id+",Long/report/"+id; got != want {
+		t.Fatalf("expected report sessions in calendar, got %q want %q", got, want)
+	}
+
+	monthResp := do(http.MethodGet, "/api/calendar/planned?start="+day(0)+"&end="+day(6), "")
+	if monthResp.Code != http.StatusOK || !strings.Contains(monthResp.Body.String(), `"date":"`+day(2)+`"`) || strings.Contains(monthResp.Body.String(), `"date":"`+day(1)+`"`) {
+		t.Fatalf("expected planned days from the report only, got %d: %s", monthResp.Code, monthResp.Body.String())
+	}
+	if resp := do(http.MethodGet, "/api/calendar/planned?start="+day(6)+"&end="+day(0), ""); resp.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for reversed range, got %d", resp.Code)
+	}
+
+	if body := do(http.MethodGet, "/api/reports", "").Body.String(); !strings.Contains(body, `"id":"`+id+`"`) {
+		t.Fatalf("expected report in list, got %s", body)
+	}
+	if body := do(http.MethodGet, "/api/reports/"+id, "").Body.String(); !strings.Contains(body, `"title":"Tempo"`) || !strings.Contains(body, `"body":"## Load\nFine."`) {
+		t.Fatalf("expected report detail with its sessions, got %s", body)
+	}
+	if resp := do(http.MethodGet, "/api/reports/missing", ""); resp.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for unknown report, got %d", resp.Code)
+	}
+
+	// Deleting the report keeps its sessions on the calendar.
+	if resp := do(http.MethodDelete, "/api/reports/"+id, ""); resp.Code != http.StatusOK {
+		t.Fatalf("expected 200 deleting report, got %d: %s", resp.Code, resp.Body.String())
+	}
+	if got := weekEntries(); got != "Tempo/manual/,Long/manual/" {
+		t.Fatalf("expected unlinked sessions after deleting the report, got %q", got)
+	}
+	if resp := do(http.MethodDelete, "/api/reports/"+id, ""); resp.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 deleting twice, got %d", resp.Code)
 	}
 }

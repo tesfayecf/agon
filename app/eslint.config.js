@@ -9,8 +9,11 @@ const tsPlugin = require("@typescript-eslint/eslint-plugin");
 const reactPlugin = require("eslint-plugin-react");
 
 module.exports = defineConfig([
+    // A config object with only `ignores` applies globally; alongside `files` it would not.
     {
         ignores: ["node_modules/**", "dist/**", ".cache/**", "public/**", "eslint.config.js"],
+    },
+    {
         files: ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"],
         languageOptions: {
             parser: tsParser,

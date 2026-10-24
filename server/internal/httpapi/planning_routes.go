@@ -1,9 +1,12 @@
 package httpapi
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/tesfayecf/agon/server/internal/activities"
@@ -20,8 +23,8 @@ type GoalWithProgress struct {
 	PeriodEnd       string  `json:"periodEnd"`
 }
 
-// CalendarPlannedEntry is a planned session as displayed for one calendar day, either an
-// explicit planned session or a fallback derived from the reusable weekly template.
+// CalendarPlannedEntry is a planned session as displayed for one calendar day: added by
+// hand (source "manual") or scheduled by an AI report (source "report", with ReportID).
 type CalendarPlannedEntry struct {
 	ID                     string  `json:"id,omitempty"`
 	TrainingType           string  `json:"trainingType,omitempty"`
@@ -29,8 +32,13 @@ type CalendarPlannedEntry struct {
 	TargetDistanceMeters   float64 `json:"targetDistanceMeters,omitempty"`
 	TargetDurationSeconds  float64 `json:"targetDurationSeconds,omitempty"`
 	TargetPaceSecondsPerKm float64 `json:"targetPaceSecondsPerKm,omitempty"`
+	TargetHeartRateMin     float64 `json:"targetHeartRateMin,omitempty"`
+	TargetHeartRateMax     float64 `json:"targetHeartRateMax,omitempty"`
+	Intensity              string  `json:"intensity,omitempty"`
+	Description            string  `json:"description,omitempty"`
 	Notes                  string  `json:"notes,omitempty"`
-	IsTemplateDefault      bool    `json:"isTemplateDefault"`
+	Source                 string  `json:"source"` // "manual" | "report"
+	ReportID               string  `json:"reportId,omitempty"`
 	IsCompleted            bool    `json:"isCompleted"`
 }
 
@@ -155,42 +163,6 @@ func registerGoalRoutes(mux *http.ServeMux, db *sql.DB) {
 }
 
 func registerScheduleRoutes(mux *http.ServeMux, db *sql.DB) {
-	mux.HandleFunc("GET /api/schedule/template", func(w http.ResponseWriter, r *http.Request) {
-		if db == nil {
-			WriteJSON(w, http.StatusOK, map[string]any{"days": []planning.ScheduleSlot{}})
-			return
-		}
-		slots, err := planning.GetTemplate(r.Context(), db)
-		if err != nil {
-			WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		WriteJSON(w, http.StatusOK, map[string]any{"days": slots})
-	})
-
-	mux.HandleFunc("PUT /api/schedule/template", func(w http.ResponseWriter, r *http.Request) {
-		if db == nil {
-			WriteError(w, http.StatusInternalServerError, "database not available")
-			return
-		}
-		var req struct {
-			Days []planning.ScheduleSlot `json:"days"`
-		}
-		if !DecodeJSON(w, r, &req) {
-			return
-		}
-		if err := planning.ReplaceTemplate(r.Context(), db, req.Days); err != nil {
-			WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		slots, err := planning.GetTemplate(r.Context(), db)
-		if err != nil {
-			WriteError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		WriteJSON(w, http.StatusOK, map[string]any{"days": slots})
-	})
-
 	mux.HandleFunc("GET /api/schedule/planned", func(w http.ResponseWriter, r *http.Request) {
 		if db == nil {
 			WriteJSON(w, http.StatusOK, map[string]any{"sessions": []planning.PlannedSession{}})
@@ -219,11 +191,12 @@ func registerScheduleRoutes(mux *http.ServeMux, db *sql.DB) {
 		if !DecodeJSON(w, r, &req) {
 			return
 		}
-		if req.Date == "" {
-			WriteError(w, http.StatusBadRequest, "date is required (YYYY-MM-DD)")
+		if msg := validatePlannedSession(req); msg != "" {
+			WriteError(w, http.StatusBadRequest, msg)
 			return
 		}
 		req.ID = fmt.Sprintf("planned-%d", time.Now().UnixNano())
+		req.ReportID = ""
 		req.CreatedAt = time.Now().UTC().Format(time.RFC3339)
 		if err := planning.InsertPlannedSession(r.Context(), db, req); err != nil {
 			WriteError(w, http.StatusInternalServerError, err.Error())
@@ -243,8 +216,8 @@ func registerScheduleRoutes(mux *http.ServeMux, db *sql.DB) {
 			return
 		}
 		req.ID = id
-		if req.Date == "" {
-			WriteError(w, http.StatusBadRequest, "date is required (YYYY-MM-DD)")
+		if msg := validatePlannedSession(req); msg != "" {
+			WriteError(w, http.StatusBadRequest, msg)
 			return
 		}
 		if err := planning.UpdatePlannedSession(r.Context(), db, req); err != nil {
@@ -270,6 +243,31 @@ func registerScheduleRoutes(mux *http.ServeMux, db *sql.DB) {
 			return
 		}
 		WriteJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	})
+
+	// Planned entries per day over an arbitrary range (month view). Days without
+	// entries are omitted.
+	mux.HandleFunc("GET /api/calendar/planned", func(w http.ResponseWriter, r *http.Request) {
+		start, end := r.URL.Query().Get("start"), r.URL.Query().Get("end")
+		startDate, errStart := time.Parse("2006-01-02", start)
+		endDate, errEnd := time.Parse("2006-01-02", end)
+		if errStart != nil || errEnd != nil || endDate.Before(startDate) {
+			WriteError(w, http.StatusBadRequest, "start and end query parameters are required (YYYY-MM-DD, start <= end)")
+			return
+		}
+		byDate, err := plannedEntriesInRange(r.Context(), db, start, end)
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		days := make([]CalendarDayView, 0, len(byDate))
+		for d := startDate; !d.After(endDate); d = d.AddDate(0, 0, 1) {
+			key := d.Format("2006-01-02")
+			if entries := byDate[key]; len(entries) > 0 {
+				days = append(days, CalendarDayView{Date: key, Completed: []activities.FileRecord{}, Planned: entries})
+			}
+		}
+		WriteJSON(w, http.StatusOK, map[string]any{"days": days})
 	})
 
 	mux.HandleFunc("GET /api/calendar/week", func(w http.ResponseWriter, r *http.Request) {
@@ -303,27 +301,10 @@ func registerScheduleRoutes(mux *http.ServeMux, db *sql.DB) {
 			byDate[key] = append(byDate[key], rec)
 		}
 
-		var planned []planning.PlannedSession
-		var template []planning.ScheduleSlot
-		if db != nil {
-			planned, err = planning.ListPlannedSessionsInRange(r.Context(), db, weekStart.Format("2006-01-02"), weekEnd.Format("2006-01-02"))
-			if err != nil {
-				WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-			template, err = planning.GetTemplate(r.Context(), db)
-			if err != nil {
-				WriteError(w, http.StatusInternalServerError, err.Error())
-				return
-			}
-		}
-		plannedByDate := make(map[string][]planning.PlannedSession)
-		for _, p := range planned {
-			plannedByDate[p.Date] = append(plannedByDate[p.Date], p)
-		}
-		templateByDay := make(map[int]planning.ScheduleSlot)
-		for _, slot := range template {
-			templateByDay[slot.DayOfWeek] = slot
+		plannedByDay, err := plannedEntriesInRange(r.Context(), db, weekStart.Format("2006-01-02"), weekEnd.Format("2006-01-02"))
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, err.Error())
+			return
 		}
 
 		days := make([]CalendarDayView, 0, 7)
@@ -336,32 +317,12 @@ func registerScheduleRoutes(mux *http.ServeMux, db *sql.DB) {
 			}
 			isCompleted := len(completed) == 1
 
-			plannedEntries := []CalendarPlannedEntry{}
-			if explicit, ok := plannedByDate[key]; ok && len(explicit) > 0 {
-				for _, p := range explicit {
-					plannedEntries = append(plannedEntries, CalendarPlannedEntry{
-						ID:                     p.ID,
-						TrainingType:           p.TrainingType,
-						Title:                  p.Title,
-						TargetDistanceMeters:   p.TargetDistanceMeters,
-						TargetDurationSeconds:  p.TargetDurationSecs,
-						TargetPaceSecondsPerKm: p.TargetPaceSecPerKm,
-						Notes:                  p.Notes,
-						IsTemplateDefault:      false,
-						IsCompleted:            isCompleted,
-					})
-				}
-			} else if slot, ok := templateByDay[i]; ok && (slot.TrainingType != "" || slot.Title != "" || slot.TargetDistanceMeters > 0) {
-				plannedEntries = append(plannedEntries, CalendarPlannedEntry{
-					TrainingType:           slot.TrainingType,
-					Title:                  slot.Title,
-					TargetDistanceMeters:   slot.TargetDistanceMeters,
-					TargetDurationSeconds:  slot.TargetDurationSecs,
-					TargetPaceSecondsPerKm: slot.TargetPaceSecPerKm,
-					Notes:                  slot.Notes,
-					IsTemplateDefault:      true,
-					IsCompleted:            isCompleted,
-				})
+			plannedEntries := plannedByDay[key]
+			if plannedEntries == nil {
+				plannedEntries = []CalendarPlannedEntry{}
+			}
+			for j := range plannedEntries {
+				plannedEntries[j].IsCompleted = isCompleted
 			}
 
 			days = append(days, CalendarDayView{
@@ -378,6 +339,50 @@ func registerScheduleRoutes(mux *http.ServeMux, db *sql.DB) {
 			"days":      days,
 		})
 	})
+}
+
+// plannedEntriesInRange returns the planned entries per date (YYYY-MM-DD) within start..end.
+func plannedEntriesInRange(ctx context.Context, db *sql.DB, start, end string) (map[string][]CalendarPlannedEntry, error) {
+	byDate := make(map[string][]CalendarPlannedEntry)
+	if db == nil {
+		return byDate, nil
+	}
+	planned, err := planning.ListPlannedSessionsInRange(ctx, db, start, end)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range planned {
+		source := "manual"
+		if p.ReportID != "" {
+			source = "report"
+		}
+		byDate[p.Date] = append(byDate[p.Date], CalendarPlannedEntry{
+			ID:                     p.ID,
+			TrainingType:           p.TrainingType,
+			Title:                  p.Title,
+			TargetDistanceMeters:   p.TargetDistanceMeters,
+			TargetDurationSeconds:  p.TargetDurationSecs,
+			TargetPaceSecondsPerKm: p.TargetPaceSecPerKm,
+			TargetHeartRateMin:     p.TargetHeartRateMin,
+			TargetHeartRateMax:     p.TargetHeartRateMax,
+			Intensity:              p.Intensity,
+			Description:            p.Description,
+			Notes:                  p.Notes,
+			Source:                 source,
+			ReportID:               p.ReportID,
+		})
+	}
+	return byDate, nil
+}
+
+func validatePlannedSession(s planning.PlannedSession) string {
+	if _, err := time.Parse("2006-01-02", s.Date); err != nil {
+		return "date is required (YYYY-MM-DD)"
+	}
+	if s.Intensity != "" && !slices.Contains(planning.Intensities, s.Intensity) {
+		return "intensity must be one of " + strings.Join(planning.Intensities, ", ")
+	}
+	return ""
 }
 
 func withProgress(g planning.Goal, records []activities.FileRecord, now time.Time) GoalWithProgress {

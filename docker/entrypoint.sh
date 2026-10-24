@@ -2,7 +2,10 @@
 
 set -eu
 
-/usr/local/bin/api &
+# The API resolves its local object-storage fallback relative to the working
+# directory, so run it from the data volume to keep uploads persistent.
+mkdir -p "${DATA_DIR:-/data}"
+(cd "${DATA_DIR:-/data}" && exec /usr/local/bin/api) &
 backend_pid=$!
 
 nginx -g 'daemon off;' &
