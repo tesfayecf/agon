@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import { useElementWidth } from "../../../shared/hooks/useElementWidth";
 
@@ -38,6 +38,7 @@ export const ScatterTrendChart = ({
     color = "var(--chart-5)",
 }: ScatterTrendChartProps): ReactElement => {
     const { ref, width } = useElementWidth<HTMLDivElement>();
+    const [picked, setPicked] = useState<number | null>(null);
 
     if (points.length < 2) {
         return (
@@ -77,8 +78,17 @@ export const ScatterTrendChart = ({
     const yTicks = [0, 0.5, 1];
     const xTicks = [0, 0.5, 1];
 
+    const shownIdx = picked !== null && picked < points.length ? picked : points.length - 1;
+    const shown = points[shownIdx];
+
     return (
         <div className="trend-chart" ref={ref}>
+            {shown !== undefined && (
+                <p className="trend-chart__readout" aria-live="polite">
+                    <span className="trend-chart__readout-label">{shown.tooltip ?? xFormatter(shown.x)}</span>
+                    <strong>{yFormatter(shown.y)}</strong>
+                </p>
+            )}
             <svg
                 viewBox={`0 0 ${viewW} ${HEIGHT}`}
                 className="trend-chart__svg"
@@ -143,12 +153,13 @@ export const ScatterTrendChart = ({
                     const opacity = 0.22 + (idx / (points.length - 1)) * 0.78;
                     const isLast = idx === points.length - 1;
                     return (
-                        <g key={idx}>
+                        <g key={idx} onClick={() => setPicked(idx)} className="trend-chart__hit">
                             <title>{p.tooltip ?? `${xFormatter(p.x)} · ${yFormatter(p.y)}`}</title>
+                            <circle cx={cx} cy={cy} r={14} fill="transparent" />
                             <circle
                                 cx={cx}
                                 cy={cy}
-                                r={isLast ? 6 : 4}
+                                r={idx === shownIdx ? 7 : isLast ? 6 : 4}
                                 fill={color}
                                 fillOpacity={opacity}
                                 stroke={isLast ? "var(--surface)" : "none"}

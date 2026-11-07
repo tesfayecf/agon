@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import type { IntervalSession } from "../../activity/activity.service";
 import { useElementWidth } from "../../../shared/hooks/useElementWidth";
@@ -23,6 +23,7 @@ const MIN_NUMBER_SLOT = 14;
  */
 export const IntervalSessionStrip = ({ session }: IntervalSessionStripProps): ReactElement => {
     const { ref, width } = useElementWidth<HTMLDivElement>();
+    const [picked, setPicked] = useState<number | null>(null);
     const segments = session.segments;
     const last = segments[segments.length - 1];
     const first = segments[0];
@@ -48,6 +49,7 @@ export const IntervalSessionStrip = ({ session }: IntervalSessionStripProps): Re
     );
 
     let repNumber = 0;
+    const titles: string[] = [];
     return (
         <div className="trend-chart" ref={ref}>
             <svg viewBox={`0 0 ${viewW} ${HEIGHT}`} className="trend-chart__svg" style={{ height: HEIGHT }} role="img" aria-label={`Segments of the session: ${session.structure}`}>
@@ -62,9 +64,11 @@ export const IntervalSessionStrip = ({ session }: IntervalSessionStripProps): Re
                     const rep = seg.kind === "work" ? reps[repNumber - 1] : undefined;
                     const label = rep?.label !== undefined && rep.label !== "" ? ` (${rep.label})` : "";
                     const title = `${seg.kind === "work" ? `Rep ${repNumber}${label}` : INTERVAL_KIND_LABELS[seg.kind]} · ${formatClock(seg.durationSeconds)} · ${formatPace(seg.avgPaceSecondsPerKm)}${seg.avgHeartRate > 0 ? ` · ${seg.avgHeartRate.toFixed(0)} bpm` : ""}${trusted ? "" : " · pace not trusted (GPS)"}`;
+                    titles[idx] = title;
                     return (
-                        <g key={`${seg.startSeconds}-${idx}`}>
+                        <g key={`${seg.startSeconds}-${idx}`} onClick={() => setPicked(idx)} className="trend-chart__hit">
                             <title>{title}</title>
+                            <rect x={x} y={PAD_TOP} width={Math.max(w, 10)} height={LANE_H + 20} fill="transparent" />
                             <rect
                                 x={x}
                                 y={y}
@@ -88,6 +92,9 @@ export const IntervalSessionStrip = ({ session }: IntervalSessionStripProps): Re
                     {formatClock(origin + span)}
                 </text>
             </svg>
+            <p className="trend-chart__readout" aria-live="polite">
+                <span className="trend-chart__readout-label">{picked !== null && titles[picked] !== undefined ? titles[picked] : "Tap a bar for details"}</span>
+            </p>
         </div>
     );
 };

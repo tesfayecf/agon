@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import { useElementWidth } from "../../../shared/hooks/useElementWidth";
 import { pickVisibleLabelIndices } from "./chart-layout";
@@ -35,6 +35,7 @@ export const LineTrendChart = ({
     invertY = false,
 }: LineTrendChartProps): ReactElement => {
     const { ref, width } = useElementWidth<HTMLDivElement>();
+    const [picked, setPicked] = useState<number | null>(null);
 
     if (points.length === 0) {
         return (
@@ -73,8 +74,18 @@ export const LineTrendChart = ({
             : "";
     const gradientId = `line-fade-${Math.round(minVal)}-${points.length}`;
 
+    const shownIdx = picked !== null && picked < points.length ? picked : points.length - 1;
+    const shown = points[shownIdx];
+    const selectedPt = coords[shownIdx];
+
     return (
         <div className="trend-chart" ref={ref}>
+            {shown !== undefined && (
+                <p className="trend-chart__readout" aria-live="polite">
+                    <span className="trend-chart__readout-label">{shown.tooltip ?? shown.label}</span>
+                    <strong>{valueFormatter(shown.value)}</strong>
+                </p>
+            )}
             <svg viewBox={`0 0 ${viewW} ${HEIGHT}`} className="trend-chart__svg" style={{ height: HEIGHT }} role="img" aria-label={ariaLabel}>
                 <defs>
                     <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -98,13 +109,19 @@ export const LineTrendChart = ({
                 {areaPath !== "" && <path d={areaPath} fill={`url(#${gradientId})`} />}
                 <path d={linePath} fill="none" stroke={color} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
 
+                {selectedPt !== undefined && (
+                    <line x1={selectedPt.x} x2={selectedPt.x} y1={PAD_TOP} y2={PAD_TOP + plotH} stroke={color} strokeOpacity={0.35} strokeDasharray="3 3" />
+                )}
+
                 {coords.map((pt, idx) => {
                     const isLast = idx === coords.length - 1;
+                    const colW = points.length > 1 ? plotW / (points.length - 1) : plotW;
                     return (
-                        <g key={`${pt.label}-${idx}`}>
+                        <g key={`${pt.label}-${idx}`} onClick={() => setPicked(idx)} className="trend-chart__hit">
+                            <rect x={pt.x - colW / 2} y={PAD_TOP} width={colW} height={plotH + PAD_BOTTOM} fill="transparent" />
                             <title>{pt.tooltip ?? `${pt.label}: ${valueFormatter(pt.value)}`}</title>
                             {isLast && <circle cx={pt.x} cy={pt.y} r={7} fill={color} fillOpacity={0.18} />}
-                            <circle cx={pt.x} cy={pt.y} r={isLast ? 4 : 3} fill={color} stroke="var(--surface)" strokeWidth={isLast ? 1.5 : 1} />
+                            <circle cx={pt.x} cy={pt.y} r={idx === shownIdx ? 5 : isLast ? 4 : 3} fill={color} stroke="var(--surface)" strokeWidth={isLast ? 1.5 : 1} />
                             {visibleLabels.has(idx) && (
                                 <text x={pt.x} y={HEIGHT - 8} fontSize="10" textAnchor="middle" fill="var(--chart-axis-text)">
                                     {pt.label}

@@ -65,7 +65,7 @@ const SplitsChart = ({ splits }: { splits: Split[] }): ReactElement => {
                 </ul>
                 <small className="iv-timeline__hint splits-chart__readout" aria-live="polite">
                     {shown === undefined || shown === null ? (
-                        "Hover a kilometre for details"
+                        "Hover or tap a kilometre for details"
                     ) : (
                         <>
                             <strong>Km {shown.meters < 1000 ? (shown.km - 1 + shown.meters / 1000).toFixed(2) : shown.km}</strong> · {formatIntervalPace(shown.paceSecondsPerKm)} · {formatClock(shown.elapsedSeconds)}
@@ -74,7 +74,7 @@ const SplitsChart = ({ splits }: { splits: Split[] }): ReactElement => {
                     )}
                 </small>
             </div>
-            <svg width={svgW} height={HEIGHT} viewBox={`0 0 ${svgW} ${HEIGHT}`} className="iv-timeline__svg splits-chart__svg" role="group" aria-label="Pace and heart rate per kilometre" onPointerLeave={() => setActive(null)}>
+            <svg width={svgW} height={HEIGHT} viewBox={`0 0 ${svgW} ${HEIGHT}`} className="iv-timeline__svg splits-chart__svg" role="group" aria-label="Pace and heart rate per kilometre" onPointerLeave={(e) => { if (e.pointerType === "mouse") setActive(null); }}>
                 <rect x={CHART_PAD_X} y={LANE_TOP} width={chartW} height={LANE_H} className="iv-lane" />
                 <text x={CHART_PAD_X - 6} y={LANE_TOP + 8} fontSize="10" fill="var(--chart-axis-text)" textAnchor="end">
                     {formatClock(1000 / hi)}

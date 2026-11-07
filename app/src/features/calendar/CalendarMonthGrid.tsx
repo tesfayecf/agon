@@ -54,19 +54,28 @@ export const CalendarMonthGrid = ({ year, month, activitiesByDate, plannedByDate
                             {(entries.length > 0 || planned.length > 0) && (
                                 <div className="calendar__entries">
                                     {visiblePlanned.map((p, idx) => {
-                                        const label = `${isDone ? "✓" : "○"} ${p.title || p.trainingType || "Planned session"}`;
-                                        const target = p.targetDistanceMeters !== undefined && p.targetDistanceMeters > 0 ? ` · ${formatDistance(p.targetDistanceMeters)}` : "";
+                                        const marker = isDone ? "✓" : "○";
+                                        const name = p.title || p.trainingType || "Planned session";
+                                        const targetKm = p.targetDistanceMeters !== undefined && p.targetDistanceMeters > 0 ? formatDistance(p.targetDistanceMeters).replace(/\s*km$/, "").replace(/\.00$/, "") : "";
+                                        const target = targetKm === "" ? "" : ` · ${targetKm} km`;
+                                        const targetNode = targetKm === "" ? null : (
+                                            <>
+                                                <span className="calendar__chip-sep"> · </span>
+                                                {targetKm}
+                                                <span className="calendar__chip-unit"> km</span>
+                                            </>
+                                        );
                                         const className = `calendar__chip calendar__chip--planned${p.intensity ? ` calendar__chip--${p.intensity}` : ""}`;
                                         const title = `Planned: ${p.title || p.trainingType || "session"}${target}`;
                                         return p.source === "report" && p.reportId !== undefined ? (
                                             <Link key={p.id ?? idx} className={className} title={title} to={`/reports/${encodeURIComponent(p.reportId)}`}>
-                                                {label}
-                                                {target}
+                                                {marker} <span className="calendar__chip-name">{name}</span>
+                                                {targetNode}
                                             </Link>
                                         ) : (
                                             <span key={p.id ?? idx} className={className} title={title}>
-                                                {label}
-                                                {target}
+                                                {marker} <span className="calendar__chip-name">{name}</span>
+                                                {targetNode}
                                             </span>
                                         );
                                     })}
@@ -78,10 +87,14 @@ export const CalendarMonthGrid = ({ year, month, activitiesByDate, plannedByDate
                                             title={`${file.name ?? file.filename} · ${formatDistance(file.distanceMeters)}`}
                                             onClick={() => onSelectTraining(file.id)}
                                         >
-                                            {file.name ?? file.filename}
-                                            {file.distanceMeters !== undefined && file.distanceMeters > 0
-                                                ? ` · ${formatDistance(file.distanceMeters)}`
-                                                : ""}
+                                            <span className="calendar__chip-name">{file.name ?? file.filename}</span>
+                                            {file.distanceMeters !== undefined && file.distanceMeters > 0 && (
+                                                <>
+                                                    <span className="calendar__chip-sep"> · </span>
+                                                    {formatDistance(file.distanceMeters).replace(/\s*km$/, "")}
+                                                    <span className="calendar__chip-unit"> km</span>
+                                                </>
+                                            )}
                                         </button>
                                     ))}
                                     {overflow > 0 && <span className="calendar__chip-more">+{overflow} more</span>}

@@ -61,6 +61,8 @@ export const TimeSeriesChart = ({ records, series: providedSeries, intervals = [
 
     const availableMetrics = (["track", "pace", "speed", "heartRate", "altitude", "distance"] as MetricKey[]).filter((key) => (key === "track" ? trackView !== undefined : datasets[key] !== undefined));
     const [activeMetric, setActiveMetric] = useState<MetricKey>(trackView !== undefined ? "track" : "pace");
+    // Scrub cursor (seconds) driven by touch/mouse drag along the chart.
+    const [cursorT, setCursorT] = useState<number | null>(null);
 
     if (availableMetrics.length === 0) {
         return (
@@ -105,6 +107,21 @@ export const TimeSeriesChart = ({ records, series: providedSeries, intervals = [
 
     const yTicks = [0, 1 / 3, 2 / 3, 1];
     const xTicks = svgW < 420 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1];
+    const scrubTo = (e: React.PointerEvent<SVGSVGElement>): void => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) / rect.width) * svgW;
+        setCursorT(Math.min(totalTime, Math.max(0, ((px - CHART_PAD_X) / chartW) * totalTime)));
+    };
+    let cursorPoint: Point | null = null;
+    if (cursorT !== null) {
+        for (const d of data) {
+            if (d.v === null) continue;
+
+            if (cursorPoint === null || Math.abs(d.t - cursorT) < Math.abs(cursorPoint.t - cursorT)) cursorPoint = d;
+        }
+    }
+    const cursorValue = cursorPoint?.v ?? null;
+    const cursorInterval = cursorT === null ? undefined : visibleIntervals.find((iv) => cursorT >= iv.startSeconds && cursorT <= iv.endSeconds);
     const kindsShown = (["work", "recovery", "warmup", "cooldown"] as const).filter((kind) => visibleIntervals.some((iv) => iv.kind === kind));
 
     return (
@@ -155,7 +172,13 @@ export const TimeSeriesChart = ({ records, series: providedSeries, intervals = [
                 <div className="ts-chart__box ts-chart__box--track">{trackView}</div>
             ) : (
             <div className="ts-chart__box">
-                <svg width={svgW} height={HEIGHT} viewBox={`0 0 ${svgW} ${HEIGHT}`} style={{ display: "block" }} role="img" aria-label={`${cfg.label} over time${visibleIntervals.length > 0 ? " with intervals" : ""}`}>
+                <p className="trend-chart__readout" aria-live="polite">
+                    <span className="trend-chart__readout-label">
+                        {cursorPoint !== null ? `${formatClock(cursorPoint.t)}${cursorInterval !== undefined ? ` · ${cursorInterval.label === "" ? INTERVAL_KIND_LABELS[cursorInterval.kind] : cursorInterval.label}` : ""}` : "Drag across the chart to read values"}
+                    </span>
+                    {cursorValue !== null && <strong>{`${cfg.format(cursorValue)}${cfg.unit === "" ? "" : ` ${cfg.unit}`}`}</strong>}
+                </p>
+                <svg style={{ display: "block", touchAction: "pan-y" }} onPointerDown={scrubTo} onPointerMove={scrubTo} onPointerLeave={() => setCursorT(null)} onPointerCancel={() => setCursorT(null)} width={svgW} height={HEIGHT} viewBox={`0 0 ${svgW} ${HEIGHT}`} role="img" aria-label={`${cfg.label} over time${visibleIntervals.length > 0 ? " with intervals" : ""}`}>
                     {yTicks.map((ratio) => {
                         const y = PAD_TOP + chartH * ratio;
                         const val = cfg.invert === true ? minVal + ratio * range : maxVal - ratio * range;
@@ -189,6 +212,13 @@ export const TimeSeriesChart = ({ records, series: providedSeries, intervals = [
                     })}
 
                     {pathData !== "" && <path d={pathData} fill="none" stroke={cfg.color} strokeWidth="1.75" strokeLinejoin="round" />}
+
+                    {cursorPoint !== null && cursorValue !== null && (
+                        <g pointerEvents="none">
+                            <line x1={xOf(cursorPoint.t)} x2={xOf(cursorPoint.t)} y1={PAD_TOP} y2={PAD_TOP + chartH} stroke="var(--ink-secondary)" strokeOpacity={0.5} />
+                            <circle cx={xOf(cursorPoint.t)} cy={yOf(cursorValue)} r={4.5} fill={cfg.color} stroke="var(--surface)" strokeWidth={1.5} />
+                        </g>
+                    )}
 
                     {xTicks.map((ratio) => (
                         <text key={ratio} x={CHART_PAD_X + ratio * chartW} y={HEIGHT - 6} fontSize="10" fill="var(--chart-axis-text)" textAnchor={ratio === 0 ? "start" : ratio === 1 ? "end" : "middle"}>

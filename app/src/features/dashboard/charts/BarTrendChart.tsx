@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 import { useElementWidth } from "../../../shared/hooks/useElementWidth";
 import { pickVisibleLabelIndices } from "./chart-layout";
@@ -48,6 +48,8 @@ export const BarTrendChart = ({
     uniform = false,
 }: BarTrendChartProps): ReactElement => {
     const { ref, width } = useElementWidth<HTMLDivElement>();
+    // Touch has no hover, so a tapped bar drives a readout line above the chart.
+    const [picked, setPicked] = useState<number | null>(null);
 
     const hasData = points.some((p) => p.value > 0);
     if (points.length === 0 || !hasData) {
@@ -67,8 +69,18 @@ export const BarTrendChart = ({
     const gridLines = [0, 0.5, 1];
     const visibleLabels = pickVisibleLabelIndices(points.length, plotW, MIN_LABEL_SLOT);
 
+    const lastIdx = points.length - 1;
+    const shownIdx = picked !== null && picked <= lastIdx ? picked : lastIdx;
+    const shown = points[shownIdx];
+
     return (
         <div className="trend-chart" ref={ref}>
+            {shown !== undefined && (
+                <p className="trend-chart__readout" aria-live="polite">
+                    <span className="trend-chart__readout-label">{shown.tooltip ?? shown.label}</span>
+                    <strong>{valueFormatter(shown.value)}</strong>
+                </p>
+            )}
             <svg viewBox={`0 0 ${viewW} ${HEIGHT}`} className="trend-chart__svg" style={{ height: HEIGHT }} role="img" aria-label={ariaLabel}>
                 {gridLines.map((ratio) => {
                     const y = PAD_TOP + plotH * ratio;
@@ -87,9 +99,11 @@ export const BarTrendChart = ({
                     const barHeight = (point.value / maxValue) * plotH;
                     const y = PAD_TOP + plotH - barHeight;
                     const emphasized = uniform || point.isCurrent === true;
+                    const selected = idx === shownIdx;
                     return (
-                        <g key={`${point.label}-${idx}`}>
+                        <g key={`${point.label}-${idx}`} onClick={() => setPicked(idx)} className="trend-chart__hit">
                             <title>{point.tooltip ?? `${point.label}: ${valueFormatter(point.value)}`}</title>
+                            <rect x={PAD_LEFT + slot * idx} y={PAD_TOP} width={slot} height={plotH + PAD_BOTTOM} fill="transparent" />
                             <rect
                                 x={x}
                                 y={y}
@@ -97,7 +111,7 @@ export const BarTrendChart = ({
                                 height={Math.max(barHeight, point.value > 0 ? 2 : 0)}
                                 rx={3}
                                 fill={color}
-                                fillOpacity={emphasized ? 1 : 0.42}
+                                fillOpacity={emphasized || selected ? 1 : 0.42}
                             />
                             {emphasized && point.value > 0 && (
                                 <text x={x + barWidth / 2} y={y - 5} fontSize="10" fontWeight="650" fill={color} textAnchor="middle">
