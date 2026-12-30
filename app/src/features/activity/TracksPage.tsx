@@ -4,7 +4,8 @@ import { deleteActivityFile, fetchActivityFiles, uploadActivityFiles, type Activ
 import { PageHeader } from "../../shared/components/PageHeader";
 import { Card } from "../../shared/components/Card";
 import { LoadingState, EmptyState, ErrorState } from "../../shared/components/StateViews";
-import { formatDate, formatDayMonth, formatDistance, formatDuration, formatElevation, formatHeartRate, formatPace } from "../../shared/utils/format";
+import { formatDayMonth, formatDistance, formatDuration, formatElevation, formatHeartRate, formatPace } from "../../shared/utils/format";
+import { WORKOUT_TYPE_LABELS } from "./intervals";
 
 interface FilterState {
     q: string;
@@ -16,6 +17,10 @@ interface FilterState {
 }
 
 const EMPTY_FILTERS: FilterState = { q: "", tag: "", dateFrom: "", dateTo: "", minDistanceKm: "", maxDistanceKm: "" };
+
+/** Most recent activity first; a training without an activity date falls back to its upload time. */
+const newestFirst = (a: ActivityFile, b: ActivityFile): number =>
+    (b.activityDate || b.createdAt || "").localeCompare(a.activityDate || a.createdAt || "");
 
 const toParams = (filters: FilterState): ActivityFilterParams => {
     const params: ActivityFilterParams = {};
@@ -44,7 +49,7 @@ export const TracksPage = (): ReactElement => {
     const loadFiles = (activeFilters: FilterState) => {
         setIsLoading(true);
         fetchActivityFiles(toParams(activeFilters))
-            .then((res) => setFiles(res.files || []))
+            .then((res) => setFiles([...(res.files || [])].sort(newestFirst)))
             .catch((err) => setError(err instanceof Error ? err.message : "Could not load trainings."))
             .finally(() => setIsLoading(false));
     };
@@ -187,48 +192,46 @@ export const TracksPage = (): ReactElement => {
                     />
                 )}
                 {!isLoading && files.length > 0 && (
-                    <div className="record-list">
+                    <div className="tracks-table">
+                        <div className="tracks-table__head" aria-hidden="true">
+                            <span>Date</span>
+                            <span>Type</span>
+                            <span>Name</span>
+                            <span className="is-num">Distance</span>
+                            <span className="is-num">Time</span>
+                            <span className="is-num">Pace</span>
+                            <span className="is-num">Elev.</span>
+                            <span className="is-num">HR</span>
+                            <span>Tags</span>
+                            <span />
+                        </div>
                         {files.map((file) => {
                             const wt = file.workoutType ?? "";
-                            const isWT = wt === "easy" || wt === "long" || wt === "tempo" || wt === "hills" || wt === "intervals" || wt === "race" || wt === "other";
-                            const wtLabel = !isWT ? ""
-                                : wt === "intervals"
-                                    ? `Intervals${file.intervals?.some((iv) => iv.kind === "work") ? ` (${file.intervals.filter((iv) => iv.kind === "work").length}×)` : ""}`
-                                    : wt === "easy" ? "Easy" : wt === "long" ? "Long" : wt === "tempo" ? "Tempo"
-                                    : wt === "hills" ? "Hills" : wt === "race" ? "Race" : "Other";
-                            const wtTone = wt === "easy" ? "success"
-                                : wt === "tempo" ? "warning"
-                                : wt === "hills" || wt === "intervals" ? "danger"
-                                : "neutral";
-                            const rowClass = isWT ? ` record-list__item--${wt}` : "";
+                            const isWT = wt !== "";
+                            const reps = (file.intervals ?? []).filter((iv) => iv.kind === "work").length;
+                            const typeLabel = !isWT ? file.fileType?.toUpperCase() || "Training"
+                                : wt === "intervals" && reps > 0 ? `${WORKOUT_TYPE_LABELS.intervals} ${reps}×`
+                                : WORKOUT_TYPE_LABELS[wt];
+                            const rowClass = isWT ? ` tracks-table__row--${wt}` : "";
                             const ds = file.durationSeconds;
                             const dm = file.distanceMeters;
                             const pc = ds !== undefined && ds > 0 && dm !== undefined && dm > 0
                                 ? ds / (dm / 1000)
                                 : undefined;
                             return (
-                            <Link key={file.id} to={`/tracks/${file.id}`} className={`record-list__item${rowClass}`}>
-                                <span className={`record-list__dot record-list__dot--${wtTone}`} aria-hidden="true" />
-                                <div className="record-list__body">
-                                    <div className="record-list__primary">
-                                        <span className="record-list__type">{wtLabel || file.fileType?.toUpperCase() || "Training"}</span>
-                                        <span className="record-list__date">{file.activityDate ? formatDayMonth(file.activityDate) : "—"}</span>
-                                        <span className="record-list__dist">{formatDistance(file.distanceMeters)}</span>
-                                        <span className="record-list__dur">{file.durationSeconds !== undefined && file.durationSeconds > 0 ? formatDuration(file.durationSeconds) : "—"}</span>
-                                    </div>
-                                    <div className="record-list__secondary">
-                                        <span className="record-list__name">{file.name || file.filename}</span>
-                                        <span className="record-list__chips">
-                                            {pc !== undefined && <span className="record-list__chip">{formatPace(pc)}</span>}
-                                            {file.elevationGain !== undefined && file.elevationGain > 0 && <span className="record-list__chip">↑{formatElevation(file.elevationGain)}</span>}
-                                            {file.avgHeartRate !== undefined && file.avgHeartRate > 0 && <span className="record-list__chip">♥{file.avgHeartRate.toFixed(0)}</span>}
-                                            {file.tags !== undefined && file.tags !== "" && <span className="record-list__chip record-list__chip--tag">{file.tags}</span>}
-                                        </span>
-                                    </div>
-                                </div>
+                            <Link key={file.id} to={`/tracks/${file.id}`} className={`tracks-table__row${rowClass}`}>
+                                <span className="tracks-table__date">{file.activityDate ? formatDayMonth(file.activityDate) : "—"}</span>
+                                <span className="tracks-table__type">{typeLabel}</span>
+                                <span className="tracks-table__name" title={file.name || file.filename}>{file.name || file.filename}</span>
+                                <span className="tracks-table__num tracks-table__dist">{formatDistance(file.distanceMeters)}</span>
+                                <span className="tracks-table__num">{ds !== undefined && ds > 0 ? formatDuration(ds) : "—"}</span>
+                                <span className="tracks-table__num">{formatPace(pc)}</span>
+                                <span className="tracks-table__num">{file.elevationGain !== undefined && file.elevationGain > 0 ? `↑ ${formatElevation(file.elevationGain)}` : "—"}</span>
+                                <span className="tracks-table__num">{file.avgHeartRate !== undefined && file.avgHeartRate > 0 ? formatHeartRate(file.avgHeartRate) : "—"}</span>
+                                <span className="tracks-table__tag">{file.tags ?? ""}</span>
                                 <button
                                     type="button"
-                                    className="icon-btn icon-btn--danger record-list__delete"
+                                    className="icon-btn icon-btn--danger tracks-table__delete"
                                     title="Delete training"
                                     aria-label={`Delete ${file.name || file.filename}`}
                                     disabled={deletingId === file.id}

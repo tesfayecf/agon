@@ -839,7 +839,7 @@
     gap: 0.45rem;
 }
 
-/* Each training is a clickable card with a colored accent bar + dot. */
+/* Clickable card row (ActivityPage file picker; the Trainings table below builds on it). */
 .record-list__item {
     display: flex;
     align-items: flex-start;
@@ -860,14 +860,6 @@
     box-shadow: var(--shadow-sm);
     transform: translateY(-1px);
 }
-
-/* Workout type accent colors for the left border bar. */
-.record-list__item--easy  { border-left-color: var(--success); }
-.record-list__item--long  { border-left-color: var(--accent); }
-.record-list__item--tempo { border-left-color: var(--warning); }
-.record-list__item--hills { border-left-color: var(--danger); }
-.record-list__item--intervals { border-left-color: var(--danger); }
-.record-list__item--race { border-left-color: var(--accent-strong); }
 
 /* Selectable (button) variant for the ActivityPage file picker. */
 .record-list__item--select {
@@ -913,106 +905,117 @@
     color: var(--muted);
 }
 
-/* Colored dot swatch — also doubles as the type indicator at a glance. */
-.record-list__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    align-self: center;
-    margin-top: 0.15rem;
+/* ---------------------------------------------------------------- */
+/* Trainings table                                                   */
+/*                                                                   */
+/* One grid column per figure so values line up down the list. Rows   */
+/* keep the colored accent bar of their workout type.                */
+/* ---------------------------------------------------------------- */
+
+.tracks-table {
+    display: grid;
+    gap: 0.3rem;
+    overflow-x: auto;
 }
 
-.record-list__dot--success { background: var(--success); }
-.record-list__dot--warning { background: var(--warning); }
-.record-list__dot--danger  { background: var(--danger); }
-.record-list__dot--neutral { background: var(--muted); }
-
-.record-list__body {
-    flex: 1;
-    min-width: 0;
+.tracks-table__head,
+.tracks-table__row {
+    display: grid;
+    grid-template-columns: 3.75rem 6rem minmax(6rem, 1.6fr) 5rem 4.5rem 5.25rem 4.25rem 4.25rem minmax(4rem, 1fr) 2rem;
+    column-gap: 0.5rem;
+    align-items: center;
 }
 
-/* Primary row: type · date · distance · duration — space-between. */
-.record-list__primary {
-    display: flex;
-    align-items: baseline;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-}
-
-.record-list__type {
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    color: var(--ink-secondary);
-}
-
-.record-list__date {
-    font-size: 0.78rem;
+.tracks-table__head {
+    padding: 0 0.6rem 0.2rem 1.25rem;
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--muted);
 }
 
-.record-list__dist {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-    margin-left: auto;
-    letter-spacing: -0.02em;
+.tracks-table__head .is-num {
+    text-align: right;
 }
 
-.record-list__dur {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--ink-secondary);
-    font-variant-numeric: tabular-nums;
-}
-
-/* Secondary row: name · chips (pace, elevation, hr, tags). */
-.record-list__secondary {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-    margin: 0.1rem 0 0;
-}
-
-.record-list__name {
+.tracks-table__row {
+    padding: 0.5rem 0.6rem 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    text-decoration: none;
+    color: inherit;
     font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: border-color 120ms ease, box-shadow 120ms ease, transform 80ms ease;
+}
+
+.tracks-table__row:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+}
+
+/* Workout type accent colors for the left border bar. */
+.tracks-table__row--easy      { border-left-color: var(--success); }
+.tracks-table__row--long      { border-left-color: var(--accent); }
+.tracks-table__row--tempo     { border-left-color: var(--warning); }
+.tracks-table__row--hills     { border-left-color: var(--danger); }
+.tracks-table__row--intervals { border-left-color: var(--danger); }
+.tracks-table__row--race      { border-left-color: var(--accent-strong); }
+
+.tracks-table__date,
+.tracks-table__type {
+    color: var(--ink-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tracks-table__type {
+    font-weight: 600;
+}
+
+.tracks-table__name {
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-    min-width: 0;
 }
 
-.record-list__chips {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    flex-wrap: nowrap;
+.tracks-table__num {
+    text-align: right;
+    color: var(--ink-secondary);
 }
 
-.record-list__chip {
-    font-size: 0.72rem;
+.tracks-table__dist {
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.tracks-table__tag {
+    font-size: 0.7rem;
     color: var(--muted);
-    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.record-list__chip--tag {
-    padding: 0.08rem 0.4rem;
-    background: var(--surface-muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    font-size: 0.68rem;
-    line-height: 1.3;
+.tracks-table__delete {
+    justify-self: center;
 }
 
-.record-list__delete {
-    flex-shrink: 0;
-    align-self: center;
+/* Not enough width for every column: the tags stay on the training's page. */
+@media (max-width: 1180px) {
+    .tracks-table__head,
+    .tracks-table__row {
+        grid-template-columns: 3.75rem 6rem minmax(6rem, 1.6fr) 5rem 4.5rem 5.25rem 4.25rem 4.25rem 2rem;
+    }
+
+    .tracks-table__head > :nth-child(9),
+    .tracks-table__tag {
+        display: none;
+    }
 }
 
 /* ---------------------------------------------------------------- */
@@ -4194,40 +4197,39 @@ button.week-agenda__entry--completed {
         font-size: 1rem;
     }
 
-    /* Training rows: date/type + figures on top, name and chips below. */
-    .record-list {
+    /* Trainings table: no header row; cells flow left to right and wrap. */
+    .tracks-table {
         gap: 0.4rem;
     }
 
-    .record-list__item {
-        padding: 0.6rem 0.4rem 0.6rem 0.8rem;
+    .tracks-table__head {
+        display: none;
+    }
+
+    .tracks-table__row {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        padding: 0.6rem 3rem 0.6rem 0.8rem;
+        font-size: 0.8rem;
         box-shadow: none;
     }
 
-    .record-list__primary {
-        flex-wrap: nowrap;
+    .tracks-table__name {
+        flex-basis: 100%;
+        order: -1;
+        color: var(--ink);
     }
 
-    .record-list__dist {
+    .tracks-table__dist {
         font-size: 1rem;
     }
 
-    .record-list__secondary {
-        row-gap: 0.1rem;
-    }
-
-    .record-list__name {
-        flex: 1 1 100%;
-        font-size: 0.8rem;
-        color: var(--muted);
-    }
-
-    .record-list__chips {
-        flex-wrap: wrap;
-        gap: 0.2rem 0.6rem;
-    }
-
-    .record-list__delete {
+    .tracks-table__delete {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.3rem;
         width: 2.5rem;
         height: 2.5rem;
     }
