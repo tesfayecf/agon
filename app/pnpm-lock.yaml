@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/archivo':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@tanstack/react-query':
         specifier: 5.90.14
         version: 5.90.14(react@19.1.0)
@@ -506,6 +509,9 @@ packages:
   '@eslint/plugin-kit@0.3.5':
     resolution: {integrity: sha512-Z5kJ+wU3oA7MMIqVR9tyZRtjYPr4OC004Q4Rw7pgOKUOKkJfZ3O24nz3WYfGRpMDNmcOi3TwQOmgm7B7Tpii0w==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource-variable/archivo@6.0.2':
+    resolution: {integrity: sha512-9ymd9HLT2cNlayqv0/VfrdcAm943BlGDPW+q3HAcTBGJBHjN0GckrPo26cmkagYN80E7ltbel0FI0KQsQaoUpA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2327,6 +2333,8 @@ snapshots:
     dependencies:
       '@eslint/core': 0.15.2
       levn: 0.4.1
+
+  '@fontsource-variable/archivo@6.0.2': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

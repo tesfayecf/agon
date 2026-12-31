@@ -1,9 +1,10 @@
 import type { ReactElement, ReactNode } from "react";
+import { BrandMark } from "./Brand";
 
 export const LoadingState = ({ label = "Loading…" }: { label?: string }): ReactElement => {
     return (
         <div className="state-block" role="status">
-            <span className="spinner" aria-hidden="true" />
+            <BrandMark className="brand-mark--loading" />
             <p className="state-block__message">{label}</p>
         </div>
     );

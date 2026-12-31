@@ -56,6 +56,16 @@ h4 {
     font-weight: 650;
 }
 
+h1,
+h2 {
+    font-stretch: var(--display-width);
+    font-weight: var(--display-weight);
+}
+
+::selection {
+    background: color-mix(in srgb, var(--clay) 28%, transparent);
+}
+
 /* ------------------------------------------------------------------ */
 /* Focus visibility                                                     */
 /*                                                                      */

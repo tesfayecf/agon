@@ -116,8 +116,30 @@ export const TracksPage = (): ReactElement => {
                 subtitle="All uploaded training sessions, most recent first."
                 actions={
                     <label className="btn btn-primary file-input-btn">
-                        <span>{isUploading ? "Uploading…" : "+ Upload Track"}</span>
-                        <input type="file" multiple accept=".fit,.tcx" onChange={handleUpload} disabled={isUploading} />
+                        <svg
+                            className="btn__icon"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                        >
+                            <path d="M12 15.5V4" />
+                            <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+                            <path d="M4.5 14.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4" />
+                        </svg>
+                        <span>{isUploading ? "Uploading…" : "Upload training"}</span>
+                        <input
+                            type="file"
+                            multiple
+                            accept=".fit,.tcx"
+                            onChange={handleUpload}
+                            disabled={isUploading}
+                            aria-label="Upload training files, FIT or TCX"
+                        />
                     </label>
                 }
             />
@@ -188,7 +210,7 @@ export const TracksPage = (): ReactElement => {
                 {!isLoading && files.length === 0 && !hasActiveFilters && (
                     <EmptyState
                         title="No trainings uploaded yet"
-                        message='Click "+ Upload Track" above to add your first FIT or TCX file.'
+                        message="Use “Upload training” above to add your first FIT or TCX file."
                     />
                 )}
                 {!isLoading && files.length > 0 && (

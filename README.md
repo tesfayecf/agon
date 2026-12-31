@@ -1,4 +1,9 @@
-# Agon
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/agon-wordmark-dark.svg">
+    <img src="docs/brand/agon-wordmark-light.svg" alt="Agon" height="48">
+  </picture>
+</h1>
 
 A self-hosted training log and activity inspector for runners and cyclists.
 Upload `.fit` and `.tcx` files, and Agon parses them on a Go server to serve

@@ -39,6 +39,7 @@ cmd/
   garage.sh    local Garage passthrough
 docs/
   PRDs/        product requirement docs (timestamped filenames)
+  brand/       logo files and BRAND.md (mark, colour, type, voice)
   screenshots/ per-iteration UI screenshots
 config/
   garage.toml  local Garage config (gitignored — not committed)
@@ -74,6 +75,7 @@ The frontend dev server proxies `/api` to `http://localhost:8080`.
 
 - Put product behavior in `app/src/features/<feature>/` first. Promote code to `shared/` only when multiple features truly need it.
 - Keep API transport in `app/src/shared/api` (`client.ts`, `errors.ts`, `queryClient.ts`). Put endpoint services beside their owning feature (e.g. `features/activity/activity.service.ts`).
+- UI follows `docs/brand/BRAND.md`. Colours come from `shared/styles/tokens.css`; `--clay` is reserved for the logo and its slanted-bar motif, never data, status or buttons.
 - Tests: `*.test.ts(x)` run with Vitest.
 - Validate with `pnpm --dir app lint`, `pnpm --dir app typecheck`, `pnpm --dir app build`.
 

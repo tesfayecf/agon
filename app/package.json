@@ -1,6 +1,6 @@
 {
   "name": "agon-web",
-  "description": "Opinionated React frontend starter for Go-backed products.",
+  "description": "Web app for Agon, a self-hosted training log for runners and cyclists.",
   "license": "MIT",
   "type": "commonjs",
   "private": true,
@@ -14,6 +14,7 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test && vite build"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.2",
     "@tanstack/react-query": "5.90.14",
     "@tanstack/react-query-devtools": "5.91.2",
     "marked": "^18.1.0",

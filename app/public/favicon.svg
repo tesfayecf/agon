@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Agon</title>
+  <rect width="64" height="64" rx="11" fill="#10201d"/>
+  <g transform="translate(0.98 1.92) scale(0.94)">
+    <path fill="#f3f6f4" d="M4 55 30 9H42L46.1 26.3 30.1 33.7 18 55ZM50.4 44.1 53 55H39.5L38.2 49.7Z"/>
+    <path fill="#e8683c" d="M62 23.4V34.4L24.2 51.8 32.6 36.9Z"/>
+  </g>
+</svg>

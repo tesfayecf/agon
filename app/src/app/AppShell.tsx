@@ -1,6 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { uploadActivityFiles } from "../features/activity/activity.service";
+import { NavLink, Outlet } from "react-router-dom";
+import { BrandMark, Wordmark } from "../shared/components/Brand";
 
 const SIDEBAR_KEY = "agon.sidebar.collapsed";
 
@@ -69,14 +69,6 @@ const SettingsIcon = (): ReactElement => (
     </Icon>
 );
 
-const UploadIcon = (): ReactElement => (
-    <Icon strokeWidth={2}>
-        <path d="M12 15.5V4" />
-        <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
-        <path d="M4.5 14.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4" />
-    </Icon>
-);
-
 const ChevronIcon = ({ direction }: { direction: "left" | "right" }): ReactElement => (
     <Icon strokeWidth={2}>
         <path d={direction === "left" ? "m14 6-6 6 6 6" : "m10 6 6 6-6 6"} />
@@ -92,8 +84,6 @@ const NAV_ITEMS: ReadonlyArray<{ to: string; label: string; end: boolean; Icon: 
 ];
 
 export const AppShell = (): ReactElement => {
-    const navigate = useNavigate();
-    const [isUploading, setIsUploading] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(readCollapsed);
 
     const toggleSidebar = (): void => {
@@ -108,21 +98,6 @@ export const AppShell = (): ReactElement => {
         });
     };
 
-    const handleSidebarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const nextFiles = e.target.files;
-        if (!nextFiles || nextFiles.length === 0) return;
-        setIsUploading(true);
-        try {
-            await uploadActivityFiles(nextFiles);
-            navigate("/tracks");
-        } catch (err) {
-            alert("Upload failed");
-        } finally {
-            setIsUploading(false);
-            e.target.value = "";
-        }
-    };
-
     return (
         <div className={`app-layout${isCollapsed ? " is-collapsed" : ""}`}>
             <a href="#main-content" className="skip-link">
@@ -132,10 +107,10 @@ export const AppShell = (): ReactElement => {
             <aside className="sidebar">
                 <div className="sidebar__top">
                     <div className="sidebar__brand">
-                        <span className="sidebar__brand-mark" aria-hidden="true">A</span>
+                        <BrandMark />
                         <div className="sidebar__brand-text">
-                            <p className="sidebar__brand-name">Agon</p>
-                            <p className="sidebar__brand-sub">Training Log</p>
+                            <Wordmark />
+                            <p className="sidebar__brand-sub">Training log</p>
                         </div>
                     </div>
                     <button
@@ -150,21 +125,6 @@ export const AppShell = (): ReactElement => {
                         <ChevronIcon direction={isCollapsed ? "right" : "left"} />
                     </button>
                 </div>
-
-                <label className={`sidebar__upload file-input-btn${isUploading ? " is-busy" : ""}`}>
-                    <span className="sidebar__upload-icon">
-                        <UploadIcon />
-                    </span>
-                    <span className="sidebar__upload-label">{isUploading ? "Uploading…" : "Upload Training"}</span>
-                    <input
-                        type="file"
-                        multiple
-                        accept=".fit,.tcx"
-                        onChange={handleSidebarUpload}
-                        disabled={isUploading}
-                        aria-label="Upload FIT or TCX training file"
-                    />
-                </label>
 
                 <nav className="sidebar__nav" id="sidebar-nav" aria-label="Main navigation">
                     <p className="sidebar__nav-heading" aria-hidden="true">

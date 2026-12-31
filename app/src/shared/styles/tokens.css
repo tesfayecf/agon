@@ -14,26 +14,37 @@
 
 :root {
     color-scheme: light;
-    font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    /* Archivo (self-hosted, see global.css). Display text is the same family
+       set wider and heavier: use --display-width with --display-weight. */
+    font-family: "Archivo Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --display-width: 114%;
+    --display-weight: 720;
 
-    /* Neutral surface scale */
-    --bg: #f4f5f7;
+    /* Brand signature: "clay", the colour of the running track and of Attic
+       pottery. Reserved for the mark and the climb (the slanted bar taken from
+       it). Never use it for data, status or buttons: it sits too close to
+       --warning and --danger. Shapes only, not text (~4.3:1 on --surface). */
+    --clay: #cf5229;
+    --climb: polygon(0 58%, 100% 0, 100% 42%, 0 100%);
+
+    /* Neutral surface scale ("marble": greys with a trace of the accent's green) */
+    --bg: #f1f5f3;
     --surface: #ffffff;
-    --surface-muted: #f8f9fb;
+    --surface-muted: #f6f9f8;
     --surface-raised: #ffffff;
-    --border: #dee3e9;
-    --border-strong: #c1c9d4;
-    --border-focus: #969fae;
+    --border: #dae2df;
+    --border-strong: #bcc8c4;
+    --border-focus: #8fa09a;
 
     /* Text */
-    --ink: #1a1f24;
-    --ink-secondary: #4b5561;
-    /* #5b6572 rather than a lighter gray: WCAG AA needs >=4.5:1 for normal text,
+    --ink: #10201d;
+    --ink-secondary: #43524e;
+    /* #566661 rather than a lighter gray: WCAG AA needs >=4.5:1 for normal text,
        and this is the darkest "muted" tone that still reads as de-emphasized
-       (contrast ~5.9:1 on --surface, ~5.6:1 on --surface-muted). */
-    --muted: #5b6572;
+       (contrast ~6.0:1 on --surface, ~5.7:1 on --surface-muted). */
+    --muted: #566661;
 
-    /* Brand accent (single accent, used sparingly) */
+    /* Accent ("patina", weathered bronze): every action, link and selection */
     --accent: #0f6b5c;
     --accent-strong: #0a4a40;
     --accent-soft: #e6f2f0;
@@ -72,8 +83,8 @@
     --heat-4: #0f6b5c;
 
     /* Elevation */
-    --shadow-sm: 0 1px 3px rgba(20, 24, 29, 0.07);
-    --shadow-md: 0 4px 16px rgba(20, 24, 29, 0.09);
+    --shadow-sm: 0 1px 3px rgba(16, 32, 29, 0.07);
+    --shadow-md: 0 4px 16px rgba(16, 32, 29, 0.09);
 
     /* Radius scale */
     --radius-sm: 0.5rem;
@@ -93,17 +104,19 @@
     :root:not([data-theme="light"]) {
         color-scheme: dark;
 
-        --bg: #14171a;
-        --surface: #1c2024;
-        --surface-muted: #22262b;
-        --surface-raised: #262b30;
-        --border: #383f48;
-        --border-strong: #4d5765;
-        --border-focus: #687482;
+        --clay: #e8683c;
 
-        --ink: #edf0f2;
-        --ink-secondary: #b7bfc6;
-        --muted: #838e97;
+        --bg: #0d1614;
+        --surface: #15201d;
+        --surface-muted: #1b2825;
+        --surface-raised: #20302c;
+        --border: #2e3d39;
+        --border-strong: #465954;
+        --border-focus: #647a73;
+
+        --ink: #edf3f1;
+        --ink-secondary: #b5c2be;
+        --muted: #869690;
 
         --accent: #2fae98;
         --accent-strong: #6fd6c2;
@@ -139,17 +152,19 @@
 :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --bg: #14171a;
-    --surface: #1c2024;
-    --surface-muted: #22262b;
-    --surface-raised: #262b30;
-    --border: #383f48;
-    --border-strong: #4d5765;
-    --border-focus: #687482;
+    --clay: #e8683c;
 
-    --ink: #edf0f2;
-    --ink-secondary: #b7bfc6;
-    --muted: #838e97;
+    --bg: #0d1614;
+    --surface: #15201d;
+    --surface-muted: #1b2825;
+    --surface-raised: #20302c;
+    --border: #2e3d39;
+    --border-strong: #465954;
+    --border-focus: #647a73;
+
+    --ink: #edf3f1;
+    --ink-secondary: #b5c2be;
+    --muted: #869690;
 
     --accent: #2fae98;
     --accent-strong: #6fd6c2;

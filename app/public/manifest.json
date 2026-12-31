@@ -1,10 +1,27 @@
 {
-  "name": "Acme Control Center",
-  "short_name": "Acme",
-  "description": "Opinionated React frontend starter for Go-backed products.",
+  "name": "Agon",
+  "short_name": "Agon",
+  "description": "A self-hosted training log and activity inspector for runners and cyclists.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f6efe5",
-  "theme_color": "#0f766e",
-  "icons": []
+  "background_color": "#10201d",
+  "theme_color": "#10201d",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }
